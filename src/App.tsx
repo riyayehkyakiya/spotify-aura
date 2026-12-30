@@ -145,11 +145,54 @@ export function App() {
   const [maxPhaseReached, setMaxPhaseReached] = useState(0);
   const [elapsedTotalSec, setElapsedTotalSec] = useState(0);
   const [savedCurrentSession, setSavedCurrentSession] = useState(false);
+  const [skipPulseNotice, setSkipPulseNotice] = useState<string | null>(null);
+  const [isRecalibratingPulse, setIsRecalibratingPulse] = useState(false);
 
-  // Telemetry feed
+  // Telemetry & live skip-feedback refs
   const [telemetryEvents, setTelemetryEvents] = useState<TelemetryEvent[]>([]);
   const eventSeqRef = useRef(1);
   const lastAudioSigRef = useRef<string>("");
+  const skipNoticeTimerRef = useRef<number | null>(null);
+  const recalPulseTimerRef = useRef<number | null>(null);
+  const recentSkipTimestampsRef = useRef<number[]>([]);
+
+  const clearSkipNotice = useCallback(() => {
+    if (skipNoticeTimerRef.current !== null) {
+      window.clearTimeout(skipNoticeTimerRef.current);
+      skipNoticeTimerRef.current = null;
+    }
+    setSkipPulseNotice(null);
+  }, []);
+
+  const showSkipNotice = useCallback((message: string, durationMs = 1800) => {
+    if (skipNoticeTimerRef.current !== null) {
+      window.clearTimeout(skipNoticeTimerRef.current);
+    }
+    setSkipPulseNotice(message);
+    skipNoticeTimerRef.current = window.setTimeout(() => {
+      skipNoticeTimerRef.current = null;
+      setSkipPulseNotice(null);
+    }, durationMs);
+  }, []);
+
+  const clearRecalibratingPulse = useCallback(() => {
+    if (recalPulseTimerRef.current !== null) {
+      window.clearTimeout(recalPulseTimerRef.current);
+      recalPulseTimerRef.current = null;
+    }
+    setIsRecalibratingPulse(false);
+  }, []);
+
+  const triggerRecalibratingPulse = useCallback((durationMs = 1500) => {
+    if (recalPulseTimerRef.current !== null) {
+      window.clearTimeout(recalPulseTimerRef.current);
+    }
+    setIsRecalibratingPulse(true);
+    recalPulseTimerRef.current = window.setTimeout(() => {
+      recalPulseTimerRef.current = null;
+      setIsRecalibratingPulse(false);
+    }, durationMs);
+  }, []);
 
   const logEvent = useCallback(
     (type: TelemetryEventType, label: string, detail: string, phaseIndex?: number) => {
@@ -185,6 +228,14 @@ export function App() {
 
   useEffect(() => {
     return () => {
+      if (skipNoticeTimerRef.current !== null) {
+        window.clearTimeout(skipNoticeTimerRef.current);
+        skipNoticeTimerRef.current = null;
+      }
+      if (recalPulseTimerRef.current !== null) {
+        window.clearTimeout(recalPulseTimerRef.current);
+        recalPulseTimerRef.current = null;
+      }
       getAudioEngine().dispose();
     };
   }, []);
@@ -337,7 +388,10 @@ export function App() {
     setMaxPhaseReached(0);
     setElapsedTotalSec(0);
     setSavedCurrentSession(false);
-  }, []);
+    recentSkipTimestampsRef.current = [];
+    clearSkipNotice();
+    clearRecalibratingPulse();
+  }, [clearSkipNotice, clearRecalibratingPulse]);
 
   // Open Aura Input (enforces Free-tier weekly wedge cleanly)
   const openAuraInput = useCallback(
@@ -591,18 +645,28 @@ export function App() {
     const curIdx = Math.max(0, Math.min(3, playback.phaseIndex));
     const curCfg = activeSession.phases[curIdx];
     const curEff = getEffectivePhaseTrack(curCfg, playback.isRecalibrated, curIdx);
-    const earlyThreshold = Math.max(45, curEff.durationSec * 0.25);
-    const isEarlySkip = playback.elapsedSec < earlyThreshold;
+
+    const now = Date.now();
+    const recentSkips = recentSkipTimestampsRef.current.filter(ts => now - ts <= 90_000);
+    recentSkips.push(now);
+    recentSkipTimestampsRef.current = recentSkips;
+
+    const earlyThreshold = curEff.durationSec * 0.65;
+    const isWithinEarlyRatio = playback.elapsedSec < earlyThreshold;
+    const isRapidWindow = recentSkips.length >= 2;
+    const isDriftSkip = isWithinEarlyRatio || isRapidWindow;
 
     let nextEarlyCount = earlySkipCount;
-    if (isEarlySkip) {
+    if (isDriftSkip) {
       nextEarlyCount = earlySkipCount + 1;
       setEarlySkipCount(nextEarlyCount);
       setTotalEarlySkips(t => t + 1);
       logEvent(
         "early_skip",
         `Early skip in Phase ${curIdx + 1}`,
-        `Skipped "${curEff.trackName}" at ${formatClockSec(playback.elapsedSec)} (< ${Math.round(earlyThreshold)}s threshold).`,
+        isWithinEarlyRatio
+          ? `Skipped "${curEff.trackName}" at ${formatClockSec(playback.elapsedSec)} (< ${Math.round(earlyThreshold)}s · 65% threshold).`
+          : `Skipped "${curEff.trackName}" at ${formatClockSec(playback.elapsedSec)} (${recentSkips.length} skips within 90s).`,
         curIdx,
       );
     } else {
@@ -614,21 +678,90 @@ export function App() {
       );
     }
 
-    const willRecalibrate =
-      isEarlySkip &&
-      persisted.privacy.behavioralSensing &&
-      !playback.isRecalibrated &&
-      nextEarlyCount >= 2;
+    const canSense = persisted.privacy.behavioralSensing;
 
-    if (curIdx >= 3) {
-      if (willRecalibrate) {
+    if (canSense && nextEarlyCount === 1 && !playback.isRecalibrated && isDriftSkip) {
+      showSkipNotice("Noted quick skip · sensing drift…", 1800);
+    }
+
+    if (canSense && nextEarlyCount >= 2) {
+      if (!playback.isRecalibrated) {
+        clearSkipNotice();
+        triggerRecalibratingPulse(1500);
+
+        if (curIdx === 3) {
+          const recalEff = getEffectivePhaseTrack(curCfg, true, 3);
+          logEvent(
+            "rapid_skip_drift",
+            "Rapid skip drift detected",
+            "2 drift skips detected on Phase 4 — recalibrating final phase in place.",
+            3,
+          );
+          applyRecalibration(
+            "rapid_skips",
+            "Silent recalibration · 2 rapid skips",
+            activeSession.adaptNarration,
+            activeSession.adaptInsights,
+            activeSession.adaptActions,
+            activeSession,
+            3,
+          );
+          setPlayback(prev => ({
+            ...prev,
+            phaseIndex: 3,
+            elapsedSec: 0,
+            isRecalibrated: true,
+          }));
+          setMaxPhaseReached(m => Math.max(m, 3));
+          logEvent(
+            "track_start",
+            `Phase 4: ${curCfg.name} (recalibrated)`,
+            `Swapped to "${recalEff.trackName}" by ${recalEff.artist} (${recalEff.bpm} BPM).`,
+            3,
+          );
+          return;
+        }
+
+        const nextIdx = curIdx + 1;
+        const nextCfg = activeSession.phases[nextIdx];
+        const nextEff = getEffectivePhaseTrack(nextCfg, true, nextIdx);
         logEvent(
           "rapid_skip_drift",
           "Rapid skip drift detected",
-          "2 early skips observed near the end of your arc — noted for future sessions.",
+          "2 drift skips inside the listening window triggered silent recalibration.",
           curIdx,
         );
+        applyRecalibration(
+          "rapid_skips",
+          "Silent recalibration · 2 rapid skips",
+          activeSession.adaptNarration,
+          activeSession.adaptInsights,
+          activeSession.adaptActions,
+          activeSession,
+          nextIdx,
+        );
+        setPlayback(prev => ({
+          ...prev,
+          phaseIndex: nextIdx,
+          elapsedSec: 0,
+          isRecalibrated: true,
+        }));
+        setMaxPhaseReached(m => Math.max(m, nextIdx));
+        logEvent(
+          "track_start",
+          `Phase ${nextIdx + 1}: ${nextCfg.name}`,
+          `Playing "${nextEff.trackName}" by ${nextEff.artist} (${nextEff.bpm} BPM).`,
+          nextIdx,
+        );
+        return;
       }
+
+      if (curIdx < 3) {
+        showSkipNotice("Noted · keeping transitions gentle", 1800);
+      }
+    }
+
+    if (curIdx >= 3) {
       setPlayback(prev => ({ ...prev, isPlaying: false }));
       setMaxPhaseReached(3);
       setOverlay("summary");
@@ -643,35 +776,12 @@ export function App() {
 
     const nextIdx = curIdx + 1;
     const nextCfg = activeSession.phases[nextIdx];
-    const nextEff = getEffectivePhaseTrack(
-      nextCfg,
-      willRecalibrate || playback.isRecalibrated,
-      nextIdx,
-    );
-
-    if (willRecalibrate) {
-      logEvent(
-        "rapid_skip_drift",
-        "Rapid skip drift detected",
-        "2 early skips inside the listening window triggered silent recalibration.",
-        curIdx,
-      );
-      applyRecalibration(
-        "rapid_skips",
-        "Silent recalibration · 2 rapid skips",
-        activeSession.adaptNarration,
-        activeSession.adaptInsights,
-        activeSession.adaptActions,
-        activeSession,
-        nextIdx,
-      );
-    }
+    const nextEff = getEffectivePhaseTrack(nextCfg, playback.isRecalibrated, nextIdx);
 
     setPlayback(prev => ({
       ...prev,
       phaseIndex: nextIdx,
       elapsedSec: 0,
-      isRecalibrated: willRecalibrate ? true : prev.isRecalibrated,
     }));
     setMaxPhaseReached(m => Math.max(m, nextIdx));
     logEvent(
@@ -680,7 +790,16 @@ export function App() {
       `Playing "${nextEff.trackName}" by ${nextEff.artist} (${nextEff.bpm} BPM).`,
       nextIdx,
     );
-  }, [playback, earlySkipCount, persisted.privacy.behavioralSensing, applyRecalibration, logEvent]);
+  }, [
+    playback,
+    earlySkipCount,
+    persisted.privacy.behavioralSensing,
+    applyRecalibration,
+    clearSkipNotice,
+    showSkipNotice,
+    triggerRecalibratingPulse,
+    logEvent,
+  ]);
 
   const handleSelectPhase = useCallback(
     (index: number) => {
@@ -709,7 +828,7 @@ export function App() {
       > = {
         too_intense: {
           tag: "Too intense",
-          narration: "Dialed back tempo and dynamic peaks across the back half of your arc.",
+          narration: "Softened tempo & energy ahead",
           insights: [
             'Listener tapped "Too intense" nudge during active playback.',
             "Target energy ceiling lowered to keep nervous system steady.",
@@ -722,7 +841,7 @@ export function App() {
         },
         no_vocals: {
           tag: "No vocals",
-          narration: "Replaced upcoming lyrical tracks with zero-lyric instrumental substitutes.",
+          narration: "Dropped vocals in upcoming phases",
           insights: [
             'Listener tapped "No vocals" to protect cognitive bandwidth.',
             "Instrumentalness floor raised above 0.90 for remaining phases.",
@@ -735,7 +854,7 @@ export function App() {
         },
         lift_energy: {
           tag: "Lift energy",
-          narration: "Steadied the curve with warmer pacing instead of jarring tempo jumps.",
+          narration: "Lifted energy gently without harsh spikes",
           insights: [
             'Listener tapped "Lift energy" to refresh mid-session momentum.',
             "Adjusted balance toward uplifting harmonic progressions.",
@@ -748,6 +867,8 @@ export function App() {
         },
       };
       const meta = copyMap[nudge];
+      clearSkipNotice();
+      triggerRecalibratingPulse(1300);
       logEvent("vibe_nudge", `Vibe nudge: ${meta.tag}`, "Applied immediately inside active Player.", playback.phaseIndex);
       applyRecalibration(
         "nudge",
@@ -759,20 +880,31 @@ export function App() {
         playback.phaseIndex,
       );
     },
-    [playback.session, playback.phaseIndex, session, applyRecalibration, logEvent],
+    [
+      playback.session,
+      playback.phaseIndex,
+      session,
+      clearSkipNotice,
+      triggerRecalibratingPulse,
+      applyRecalibration,
+      logEvent,
+    ],
   );
 
   const handleUndoRecalibration = useCallback(() => {
     setPlayback(prev => ({ ...prev, isRecalibrated: false, elapsedSec: 0 }));
     setActiveRecalibration(null);
     setEarlySkipCount(0);
+    recentSkipTimestampsRef.current = [];
+    clearSkipNotice();
+    clearRecalibratingPulse();
     logEvent(
       "recalibration_undone",
       "Recalibration reverted",
       "Restored original 4-phase track plan and cleared skip window.",
       playback.phaseIndex,
     );
-  }, [playback.phaseIndex, logEvent]);
+  }, [playback.phaseIndex, clearSkipNotice, clearRecalibratingPulse, logEvent]);
 
   const handleCrisisTriggered = useCallback(
     (crisis: CrisisCheckResult) => {
@@ -1143,6 +1275,8 @@ export function App() {
                 isPlaying={playback.isPlaying}
                 isRecalibrated={playback.isRecalibrated}
                 activeRecalibration={activeRecalibration}
+                skipPulseNotice={skipPulseNotice}
+                isRecalibratingPulse={isRecalibratingPulse}
                 muted={muted}
                 pace={pace}
                 isLiked={currentTrackLiked}

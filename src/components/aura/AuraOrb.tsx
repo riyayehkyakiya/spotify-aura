@@ -246,6 +246,8 @@ export interface DualArcCurveProps {
   activePhaseIndex?: number;
   onSelectPhase?: (index: number) => void;
   compact?: boolean;
+  /** Compact height with clickable phase labels for the Spotify bottom Aura card. */
+  slim?: boolean;
   className?: string;
   /** Optional 0..1 line-draw progress used during session composition. */
   drawProgress?: number;
@@ -266,6 +268,7 @@ export function DualArcCurve({
   activePhaseIndex,
   onSelectPhase,
   compact = false,
+  slim = false,
   className = "",
   drawProgress,
   showLegend,
@@ -292,13 +295,17 @@ export function DualArcCurve({
   return (
     <div className={`w-full ${className}`}>
       {shouldShowLegend && (
-        <div className="flex items-center justify-between px-1 mb-1 text-[10px] font-medium tracking-wide">
+        <div
+          className={`flex items-center justify-between px-0.5 font-medium tracking-wide ${
+            slim ? "mb-0.5 text-[9.5px]" : "mb-1 px-1 text-[10px]"
+          }`}
+        >
           <span className="inline-flex items-center gap-1.5 text-[#1ED760]">
             <span className="w-2.5 h-[2px] rounded-full bg-[#1ED760]" />
             Recalibrated arc
           </span>
-          <span className="inline-flex items-center gap-1.5 text-white/45">
-            <span className="w-3 border-t border-dashed border-white/40" />
+          <span className="inline-flex items-center gap-1.5 text-white/55">
+            <span className="w-3 border-t border-dashed border-white/50" />
             Original plan
           </span>
         </div>
@@ -306,7 +313,9 @@ export function DualArcCurve({
 
       <svg
         viewBox={ARC_VIEWBOX}
-        className={`w-full overflow-visible ${compact ? "h-12" : "h-[74px]"}`}
+        className={`w-full overflow-visible ${
+          compact ? "h-12" : slim ? "h-[50px]" : "h-[74px]"
+        }`}
         role="img"
         aria-label={hasRecalibration ? "Recalibrated emotional energy arc" : "Emotional energy arc"}
       >
@@ -407,14 +416,14 @@ export function DualArcCurve({
                 <circle
                   cx={pt.x}
                   cy={pt.y}
-                  r="7.5"
-                  fill={hasRecalibration ? "rgba(30,215,96,0.22)" : "rgba(255,255,255,0.16)"}
+                  r={slim ? "6" : "7.5"}
+                  fill={hasRecalibration ? "rgba(30,215,96,0.22)" : "rgba(255,255,255,0.18)"}
                 />
               )}
               <circle
                 cx={pt.x}
                 cy={pt.y}
-                r={compact ? 2.4 : isCurrent ? 3.5 : 2.8}
+                r={compact ? 2.4 : isCurrent ? (slim ? 3.2 : 3.5) : 2.6}
                 fill={
                   isCurrent
                     ? "#ffffff"
@@ -426,8 +435,8 @@ export function DualArcCurve({
                 }
                 stroke={
                   isCurrent || isDone
-                    ? "rgba(255,255,255,0.55)"
-                    : "rgba(255,255,255,0.34)"
+                    ? "rgba(255,255,255,0.6)"
+                    : "rgba(255,255,255,0.4)"
                 }
                 strokeWidth="1.2"
                 className="transition-all duration-500 ease-out"
@@ -445,11 +454,11 @@ export function DualArcCurve({
             }}
           >
             <circle
-              r={compact ? 5.5 : 8}
+              r={compact ? 5.5 : slim ? 6.8 : 8}
               fill={hasRecalibration ? "rgba(30, 215, 96, 0.3)" : "rgba(255, 255, 255, 0.24)"}
             />
             <circle
-              r={compact ? 3.2 : 4.2}
+              r={compact ? 3.2 : slim ? 3.8 : 4.2}
               fill="#ffffff"
               style={{
                 filter: hasRecalibration
@@ -463,7 +472,7 @@ export function DualArcCurve({
 
       {/* Interactive phase labels */}
       {phaseLabels && phaseLabels.length > 0 && !compact && (
-        <div className="grid grid-cols-4 gap-1 mt-0.5 px-0.5">
+        <div className={`grid grid-cols-4 gap-1 px-0.5 ${slim ? "mt-0" : "mt-0.5"}`}>
           {phaseLabels.slice(0, 4).map((label, idx) => {
             const isCurrent = idx === resolvedActiveIdx;
             const isAdaptedPhase = hasRecalibration && idx >= 2;
@@ -479,25 +488,35 @@ export function DualArcCurve({
                       "aria-current": isCurrent ? ("step" as const) : undefined,
                     }
                   : {})}
-                className={`flex flex-col items-center py-1 px-1 rounded-md text-center transition-colors duration-200 ${
+                className={`flex flex-col items-center rounded-md text-center transition-colors duration-200 ${
+                  slim ? "py-0.5 px-0.5" : "py-1 px-1"
+                } ${
                   onSelectPhase
-                    ? "hover:bg-white/[0.06] active:bg-white/[0.1] cursor-pointer"
+                    ? "hover:bg-white/[0.08] active:bg-white/[0.14] cursor-pointer"
                     : ""
                 }`}
               >
                 <span
-                  className={`text-[10.5px] leading-tight truncate max-w-full tracking-[-0.01em] ${
+                  className={`leading-tight truncate max-w-full tracking-[-0.01em] ${
+                    slim ? "text-[10px]" : "text-[10.5px]"
+                  } ${
                     isCurrent
                       ? "text-white font-semibold"
                       : idx < resolvedActiveIdx
-                        ? "text-white/70 font-medium"
-                        : "text-white/40 font-medium"
+                        ? "text-white/75 font-medium"
+                        : slim
+                          ? "text-white/55 font-medium"
+                          : "text-white/40 font-medium"
                   }`}
                 >
                   {label}
                 </span>
                 {isAdaptedPhase && (
-                  <span className="mt-0.5 text-[8.5px] font-semibold uppercase tracking-wider text-[#1ED760]/90">
+                  <span
+                    className={`font-semibold uppercase tracking-wider text-[#1ED760] ${
+                      slim ? "text-[7.5px] leading-none mt-[2px]" : "mt-0.5 text-[8.5px]"
+                    }`}
+                  >
                     adapted
                   </span>
                 )}

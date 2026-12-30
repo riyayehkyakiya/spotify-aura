@@ -34,7 +34,7 @@ export function PhoneFrame({
         />
 
         {/* Inner app viewport */}
-        <div className="relative w-full h-full sm:rounded-[44px] bg-[#121212] overflow-hidden flex flex-col">
+        <div className="relative w-full h-full max-h-full min-h-0 sm:rounded-[44px] bg-[#121212] overflow-hidden flex flex-col">
           {/* Desktop iOS status bar + Dynamic Island */}
           <div
             className={`hidden sm:flex relative items-center justify-between px-7 pt-[14px] pb-[8px] text-[13px] font-semibold tracking-tight shrink-0 z-20 transition-colors duration-300 ${

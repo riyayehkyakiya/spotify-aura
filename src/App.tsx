@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getAudioEngine } from "@/components/aura/audioEngine";
 import { GeneratingScreen, InputScreen } from "@/components/aura/AuraInputCompose";
@@ -55,26 +54,6 @@ import type {
   TelemetryEventType,
   UserTier,
 } from "@/components/aura/types";
-
-export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Aura by Spotify — Adaptive Listening Prototype" },
-      {
-        name: "description",
-        content:
-          "Interactive product prototype of Aura by Spotify: an AI-powered adaptive emotional listening layer integrated into Spotify dark UI.",
-      },
-      { property: "og:title", content: "Aura by Spotify — Adaptive Listening Prototype" },
-      {
-        property: "og:description",
-        content:
-          "Adaptive 4-phase emotional audio sessions with silent skip-drift recalibration, crisis safety gate, and live AI-PM Inspector.",
-      },
-    ],
-  }),
-  component: Index,
-});
 
 const EMPTY_PLAYBACK: PlaybackState = {
   mode: "none",
@@ -133,7 +112,7 @@ function formatSavedTimestamp(): string {
   }
 }
 
-function Index() {
+export function App() {
   // SSR-safe persisted state (hydrate from localStorage strictly inside useEffect)
   const [persisted, setPersisted] = useState<PersistedAuraState>(() => cloneDefaults());
   const [hydrated, setHydrated] = useState(false);
@@ -1016,10 +995,10 @@ function Index() {
           overlay === "summary"
         }
       >
-        <div className="relative h-full w-full overflow-hidden bg-[#121212]">
+        <div className="relative h-full w-full flex flex-col min-h-0 overflow-hidden bg-[#121212]">
           {/* Underlying Spotify tab screens */}
           {showTabShell && (
-            <div className="relative h-full w-full">
+            <div className="relative flex-1 min-h-0 h-full w-full flex flex-col overflow-hidden">
               {activeTab === "home" && (
                 <HomeScreen
                   activeFilter={homeFilter}
@@ -1354,3 +1333,5 @@ function Index() {
     </div>
   );
 }
+
+export default App;

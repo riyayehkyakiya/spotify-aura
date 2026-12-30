@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AddCircleIcon,
   CheckCircleIcon,
@@ -90,6 +90,52 @@ const RECENTLY_PLAYED_IDS = [
 ];
 
 const MOOD_SEARCH_HINTS = ["anxious", "focus", "burned out", "sleep"];
+
+const INTENT_PLAYLIST_IDS: Record<string, string[]> = {
+  "Midnight Recovery Session": [
+    "daily-mix-3",
+    "ambient-works-ii",
+    "late-night-tapes",
+    "lofi-beats",
+  ],
+  "Deep Focus Recovery Arc": [
+    "focus-flow",
+    "lofi-beats",
+    "daily-mix-1",
+    "ambient-works-ii",
+  ],
+  "Emotional Decompression Arc": [
+    "chill-hits",
+    "ambient-works-ii",
+    "slow-mornings",
+    "daily-mix-2",
+  ],
+  "Soft Reflection Session": [
+    "daily-mix-2",
+    "late-night-tapes",
+    "slow-mornings",
+    "chill-hits",
+  ],
+  "High Energy Reset": [
+    "night-drive",
+    "on-repeat",
+    "release-radar",
+    "discover-weekly",
+  ],
+  "Velvet Warmth Session": [
+    "chill-hits",
+    "slow-mornings",
+    "daily-mix-2",
+    "lofi-beats",
+  ],
+};
+
+function formatCompactDate(label: string): string {
+  return label
+    .replace(/\bYesterday\b/i, "Yest")
+    .replace(/\bdays ago\b/i, "d ago")
+    .replace(/\bToday\b/i, "Today");
+}
 
 function formatDuration(sec: number): string {
   const safe = Math.max(0, Math.round(sec));
@@ -361,6 +407,13 @@ export function HomeScreen({
 }: HomeScreenProps) {
   const [internalFilter, setInternalFilter] = useState<HomeFilter>("All");
   const filter = controlledFilter ?? internalFilter;
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [filter]);
 
   const setFilter = (next: HomeFilter) => {
     setInternalFilter(next);
@@ -517,7 +570,10 @@ export function HomeScreen({
   );
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar bg-[#121212] text-white">
+    <div
+      ref={scrollRef}
+      className="flex-1 min-h-0 h-full overflow-y-auto no-scrollbar bg-[#121212] text-white"
+    >
       {/* Sticky filter header */}
       <header className="sticky top-0 z-10 flex items-center gap-2 px-4 pt-3 pb-2.5 bg-[#121212]/95 backdrop-blur-md">
         <AvatarButton onClick={onOpenProfile} />
@@ -548,7 +604,7 @@ export function HomeScreen({
         </div>
       </header>
 
-      <div className="px-4 pt-2 pb-[152px] space-y-6">
+      <div className="px-4 pt-2 pb-6 space-y-6">
         {filter === "Aura" ? (
           <>
             {renderAuraCard(true)}
@@ -826,7 +882,7 @@ export function HomeScreen({
                       key={saved.id}
                       type="button"
                       onClick={() => onReplayAuraSession(saved)}
-                      className="w-[218px] shrink-0 text-left rounded-[12px] bg-[#181818] hover:bg-[#222222] border border-white/[0.06] p-3 active:scale-[0.98] transition-all cursor-pointer"
+                      className="w-[232px] shrink-0 text-left rounded-[12px] bg-[#181818] hover:bg-[#222222] border border-white/[0.06] p-3 active:scale-[0.98] transition-all cursor-pointer"
                     >
                       <MiniArcPreview
                         arcPath={saved.arcPath}
@@ -846,9 +902,11 @@ export function HomeScreen({
                           {saved.effectivenessPct}%
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#B3B3B3] mt-0.5 truncate">
-                        {saved.primaryMetricLabel}: {saved.primaryMetricValue} ·{" "}
-                        {saved.createdAtLabel}
+                      <p className="text-[11px] font-medium text-white/80 mt-1 tabular-nums whitespace-nowrap">
+                        {saved.primaryMetricLabel}: {saved.primaryMetricValue}
+                      </p>
+                      <p className="text-[10.5px] text-[#B3B3B3] mt-0.5 whitespace-nowrap">
+                        {formatCompactDate(saved.createdAtLabel)}
                       </p>
                       <div className="flex items-center justify-between mt-2">
                         <span className="text-[10.5px] font-medium text-white/80">
@@ -893,6 +951,7 @@ export function SearchScreen({
 }: SearchScreenProps) {
   const [internalQuery, setInternalQuery] = useState("");
   const query = controlledQuery ?? internalQuery;
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const updateQuery = (next: string) => {
     setInternalQuery(next);
@@ -902,6 +961,12 @@ export function SearchScreen({
   const trimmed = query.trim();
   const normalized = trimmed.toLowerCase();
 
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [Boolean(trimmed)]);
+
   const intentMatch = useMemo(
     () => detectSearchEmotionalIntent(trimmed),
     [trimmed],
@@ -909,7 +974,7 @@ export function SearchScreen({
 
   const matchingPlaylists = useMemo(() => {
     if (!normalized) return [];
-    return SPOTIFY_PLAYLISTS.filter(
+    const direct = SPOTIFY_PLAYLISTS.filter(
       (p) =>
         p.title.toLowerCase().includes(normalized) ||
         p.subtitle.toLowerCase().includes(normalized) ||
@@ -921,7 +986,19 @@ export function SearchScreen({
             t.album.toLowerCase().includes(normalized),
         ),
     );
-  }, [normalized]);
+    if (!intentMatch.matched) return direct;
+
+    const seen = new Set(direct.map((p) => p.id));
+    const recIds = INTENT_PLAYLIST_IDS[intentMatch.suggestedSessionName] ?? [
+      "chill-hits",
+      "ambient-works-ii",
+      "lofi-beats",
+    ];
+    const recs = recIds
+      .map((id) => SPOTIFY_PLAYLISTS.find((p) => p.id === id))
+      .filter((p): p is SpotifyPlaylist => Boolean(p) && !seen.has(p!.id));
+    return [...direct, ...recs];
+  }, [normalized, intentMatch.matched, intentMatch.suggestedSessionName]);
 
   const matchingTracks = useMemo(() => {
     if (!normalized) return [];
@@ -938,7 +1015,10 @@ export function SearchScreen({
   }, [normalized]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar bg-[#121212] text-white">
+    <div
+      ref={scrollRef}
+      className="flex-1 min-h-0 h-full overflow-y-auto no-scrollbar bg-[#121212] text-white"
+    >
       <div className="sticky top-0 z-10 bg-[#121212]/95 backdrop-blur-md px-4 pt-4 pb-3 space-y-3">
         <h1 className="text-[24px] font-bold tracking-tight text-white">
           Search
@@ -967,7 +1047,7 @@ export function SearchScreen({
         </div>
       </div>
 
-      <div className="px-4 pt-1 pb-[152px] space-y-5">
+      <div className="px-4 pt-1 pb-6 space-y-5">
         {!trimmed ? (
           <>
             {/* Quick mood try chips */}
@@ -1060,7 +1140,9 @@ export function SearchScreen({
             {/* Matching playlists */}
             {matchingPlaylists.length > 0 && (
               <section aria-label="Matching playlists" className="space-y-2.5">
-                <h2 className="text-[15px] font-bold text-white">Playlists</h2>
+                <h2 className="text-[15px] font-bold text-white">
+                  {intentMatch.matched ? "Playlists for this mood" : "Playlists"}
+                </h2>
                 <div className="space-y-2">
                   {matchingPlaylists.map((playlist) => (
                     <button
@@ -1134,7 +1216,7 @@ export function SearchScreen({
               </section>
             )}
 
-            {!matchingPlaylists.length && !matchingTracks.length && (
+            {!intentMatch.matched && !matchingPlaylists.length && !matchingTracks.length && (
               <div className="rounded-[12px] bg-[#181818] border border-white/[0.06] p-5 text-center">
                 <p className="text-[14px] font-semibold text-white">
                   No direct track match for “{trimmed}”
@@ -1145,10 +1227,10 @@ export function SearchScreen({
                 <button
                   type="button"
                   onClick={() => onLaunchAuraFromSearch(trimmed)}
-                  className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#242424] hover:bg-[#303030] px-4 py-2 text-[12.5px] font-semibold text-white transition-colors cursor-pointer"
+                  className="mt-3.5 max-w-full inline-flex items-center gap-1.5 rounded-full bg-[#242424] hover:bg-[#303030] px-4 py-2 text-[12.5px] font-semibold text-white transition-colors cursor-pointer"
                 >
-                  <SparkIcon className="w-3.5 h-3.5 text-[#1ED760]" />
-                  Ask Aura about “{trimmed.slice(0, 22)}”
+                  <SparkIcon className="w-3.5 h-3.5 text-[#1ED760] shrink-0" />
+                  <span className="truncate">Ask Aura about “{trimmed}”</span>
                 </button>
               </div>
             )}
@@ -1196,6 +1278,13 @@ export function LibraryScreen({
 }: LibraryScreenProps) {
   const [internalFilter, setInternalFilter] = useState<LibraryFilter>("All");
   const filter = controlledFilter ?? internalFilter;
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [filter]);
 
   const setFilter = (next: LibraryFilter) => {
     setInternalFilter(next);
@@ -1223,7 +1312,10 @@ export function LibraryScreen({
   const showPlaylists = filter === "All" || filter === "Playlists";
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar bg-[#121212] text-white">
+    <div
+      ref={scrollRef}
+      className="flex-1 min-h-0 h-full overflow-y-auto no-scrollbar bg-[#121212] text-white"
+    >
       {/* Header */}
       <header className="sticky top-0 z-10 bg-[#121212]/95 backdrop-blur-md px-4 pt-3 pb-2.5 space-y-3 border-b border-white/[0.04]">
         <div className="flex items-center justify-between">
@@ -1271,7 +1363,7 @@ export function LibraryScreen({
         </div>
       </header>
 
-      <div className="px-4 pt-3 pb-[152px] space-y-5">
+      <div className="px-4 pt-3 pb-6 space-y-5">
         {/* Liked Songs pinned row */}
         {showLikedRow && (
           <section aria-label="Liked Songs" className="space-y-3">
@@ -1770,7 +1862,7 @@ export function CreateSheet({
         className="absolute inset-0 bg-black/65 backdrop-blur-[2px] cursor-pointer"
       />
 
-      <div className="relative rounded-t-[20px] bg-[#1F1F1F] border-t border-white/[0.08] px-4 pt-3 pb-7 animate-slide-up">
+      <div className="relative z-10 rounded-t-[20px] bg-[#1F1F1F] border-t border-white/[0.08] px-4 pt-3 pb-7 animate-slide-up">
         <div className="w-10 h-1 rounded-full bg-white/25 mx-auto mb-4" />
 
         <div className="flex items-center justify-between mb-3 px-1">
@@ -1949,7 +2041,7 @@ export function ProfilePrivacyDrawer({
         className="absolute inset-0 bg-black/70 backdrop-blur-[2px] cursor-pointer"
       />
 
-      <div className="relative max-h-[86%] overflow-y-auto no-scrollbar rounded-t-[22px] bg-[#181818] border-t border-white/[0.08] px-5 pt-3 pb-8 animate-slide-up">
+      <div className="relative z-10 max-h-[86%] overflow-y-auto no-scrollbar rounded-t-[22px] bg-[#181818] border-t border-white/[0.08] px-5 pt-3 pb-8 animate-slide-up">
         <div className="w-10 h-1 rounded-full bg-white/25 mx-auto mb-4" />
 
         {/* Profile Header */}
@@ -2192,7 +2284,7 @@ export function PremiumUpsellSheet({
       />
 
       <div
-        className="relative rounded-t-[24px] border-t border-white/[0.1] px-5 pt-3 pb-8 animate-slide-up"
+        className="relative z-10 rounded-t-[24px] border-t border-white/[0.1] px-5 pt-3 pb-8 animate-slide-up"
         style={{
           background:
             "linear-gradient(180deg, #1b2822 0%, #161616 42%, #121212 100%)",

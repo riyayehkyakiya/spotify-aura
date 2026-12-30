@@ -742,10 +742,10 @@ export function PlayerScreen({
       </div>
 
       {/* Main Scrollable Player Content */}
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-5 flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-10 flex flex-col">
         {/* Stage toggle pill + Orb / Artwork */}
-        <div className="flex flex-col items-center pt-1 pb-2">
-          <div className="inline-flex p-0.5 rounded-full bg-black/35 border border-white/[0.1] mb-2">
+        <div className="flex flex-col items-center pt-0.5 pb-1">
+          <div className="inline-flex p-0.5 rounded-full bg-black/35 border border-white/[0.1] mb-1">
             {(["orb", "artwork"] as StageMode[]).map(mode => {
               const active = stageMode === mode;
               return (
@@ -753,7 +753,7 @@ export function PlayerScreen({
                   key={mode}
                   type="button"
                   onClick={() => setStageMode(mode)}
-                  className={`px-3 py-1 rounded-full text-[10.5px] font-semibold transition-all ${
+                  className={`px-3 py-0.5 rounded-full text-[10.5px] font-semibold transition-all ${
                     active
                       ? "bg-white/16 text-white shadow-sm"
                       : "text-white/50 hover:text-white/80"
@@ -765,11 +765,11 @@ export function PlayerScreen({
             })}
           </div>
 
-          <div className="h-[188px] flex items-center justify-center">
+          <div className="h-[156px] flex items-center justify-center">
             {stageMode === "orb" ? (
               <PhaseOrb
                 colors={orbColors}
-                size={186}
+                size={156}
                 intensity={isPlaying ? 1 : 0.72}
                 glowMultiplier={effectiveTrack.orbOpacity * 1.1}
                 breathing={isPlaying}
@@ -780,14 +780,14 @@ export function PlayerScreen({
                 coverStyle={effectiveTrack.coverStyle}
                 title={effectiveTrack.trackName}
                 album={effectiveTrack.album}
-                size={178}
+                size={148}
               />
             )}
           </div>
 
           {/* Lyrical Density Pill directly under stage */}
           <span
-            className={`mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border ${densityMeta.className}`}
+            className={`mt-0.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${densityMeta.className}`}
           >
             <span
               className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -798,13 +798,13 @@ export function PlayerScreen({
         </div>
 
         {/* Track info + Like button */}
-        <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="mt-1.5 flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="text-[19px] font-bold tracking-[-0.02em] text-white truncate leading-tight">
+            <h1 className="text-[18px] font-bold tracking-[-0.02em] text-white truncate leading-tight">
               {effectiveTrack.trackName}
             </h1>
             <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
-              <span className="text-[13px] text-white/65 truncate">
+              <span className="text-[12.5px] text-white/65 truncate">
                 {effectiveTrack.artist}
               </span>
               <span className="shrink-0 px-1.5 py-[1px] rounded bg-white/[0.08] text-[9.5px] font-semibold text-white/70 tabular-nums">
@@ -821,19 +821,19 @@ export function PlayerScreen({
           <button
             type="button"
             onClick={onToggleLike}
-            className={`w-9 h-9 rounded-full grid place-items-center shrink-0 transition-transform active:scale-90 ${
+            className={`w-8 h-8 rounded-full grid place-items-center shrink-0 transition-transform active:scale-90 ${
               isLiked ? "" : "border border-white/30 text-white/80 hover:border-white"
             }`}
             aria-label={isLiked ? "Remove from Liked Songs" : "Add to Liked Songs"}
             aria-pressed={isLiked}
           >
-            {isLiked ? <CheckCircleFilledIcon /> : <PlusIcon width={17} height={17} />}
+            {isLiked ? <CheckCircleFilledIcon /> : <PlusIcon width={16} height={16} />}
           </button>
         </div>
 
         {/* Scrubbable Seek Bar */}
-        <div className="mt-3">
-          <div className="relative h-5 flex items-center group">
+        <div className="mt-1.5">
+          <div className="relative h-4 flex items-center group">
             <div className="w-full h-[3.5px] rounded-full bg-white/[0.18] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-colors ${
@@ -863,24 +863,24 @@ export function PlayerScreen({
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
           </div>
-          <div className="flex items-center justify-between text-[10.5px] text-white/55 tabular-nums -mt-0.5">
+          <div className="flex items-center justify-between text-[10px] text-white/55 tabular-nums">
             <span>{formatTrackTime(clampedElapsed)}</span>
             <span>-{formatTrackTime(remainingSec)}</span>
           </div>
         </div>
 
         {/* Spotify Transport Row */}
-        <div className="mt-2 flex items-center justify-between px-1">
+        <div className="mt-1 flex items-center justify-between px-1">
           <button
             type="button"
             onClick={() => setShuffleOn(s => !s)}
-            className={`relative p-2 transition-colors ${
+            className={`relative p-1.5 transition-colors ${
               shuffleOn ? "text-[#1ED760]" : "text-white/60 hover:text-white"
             }`}
             aria-label="Toggle shuffle"
             aria-pressed={shuffleOn}
           >
-            <ShuffleIcon width={18} height={18} />
+            <ShuffleIcon width={17} height={17} />
             {shuffleOn && (
               <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1ED760]" />
             )}
@@ -889,48 +889,48 @@ export function PlayerScreen({
           <button
             type="button"
             onClick={onPrev}
-            className="p-2 text-white/90 hover:text-white active:scale-90 transition-transform"
+            className="p-1.5 text-white/90 hover:text-white active:scale-90 transition-transform"
             aria-label="Previous phase"
           >
-            <PrevIcon width={26} height={26} />
+            <PrevIcon width={24} height={24} />
           </button>
 
           <button
             type="button"
             onClick={onTogglePlay}
-            className="w-[54px] h-[54px] rounded-full bg-white text-[#121212] grid place-items-center shadow-[0_6px_22px_rgba(0,0,0,0.4)] hover:scale-[1.03] active:scale-95 transition-transform"
+            className="w-[48px] h-[48px] rounded-full bg-white text-[#121212] grid place-items-center shadow-[0_6px_22px_rgba(0,0,0,0.4)] hover:scale-[1.03] active:scale-95 transition-transform"
             aria-label={isPlaying ? "Pause session" : "Play session"}
           >
-            {isPlaying ? <PauseIcon width={24} height={24} /> : <PlayIcon width={24} height={24} className="ml-0.5" />}
+            {isPlaying ? <PauseIcon width={22} height={22} /> : <PlayIcon width={22} height={22} className="ml-0.5" />}
           </button>
 
           <button
             type="button"
             onClick={onNext}
-            className="p-2 text-white/90 hover:text-white active:scale-90 transition-transform"
+            className="p-1.5 text-white/90 hover:text-white active:scale-90 transition-transform"
             aria-label="Next track"
           >
-            <NextIcon width={26} height={26} />
+            <NextIcon width={24} height={24} />
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSheet("queue")}
-            className="p-2 text-white/75 hover:text-white active:scale-90 transition-transform"
+            className="p-1.5 text-white/75 hover:text-white active:scale-90 transition-transform"
             aria-label="Open 4-phase queue"
           >
-            <QueueIcon width={19} height={19} />
+            <QueueIcon width={18} height={18} />
           </button>
         </div>
 
         {/* Utility row: Why this track? · Pace indicator · Queue */}
-        <div className="mt-1.5 flex items-center justify-between px-1">
+        <div className="mt-1 flex items-center justify-between px-1">
           <button
             type="button"
             onClick={() => setActiveSheet("why")}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.11] text-[10.5px] font-medium text-white/80 transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] text-[10.5px] font-medium text-white/80 transition-colors"
           >
-            <InfoIcon width={13} height={13} className="text-[#6ee7b7]" />
+            <InfoIcon width={12} height={12} className="text-[#6ee7b7]" />
             <span>Why this track?</span>
           </button>
 
@@ -939,7 +939,7 @@ export function PlayerScreen({
               <button
                 type="button"
                 onClick={onTogglePace}
-                className="px-2 py-1 rounded-full bg-amber-400/14 border border-amber-300/25 text-[9.5px] font-semibold text-amber-200 tabular-nums"
+                className="px-2 py-0.5 rounded-full bg-amber-400/14 border border-amber-300/25 text-[9.5px] font-semibold text-amber-200 tabular-nums"
               >
                 12× demo
               </button>
@@ -947,7 +947,7 @@ export function PlayerScreen({
             <button
               type="button"
               onClick={() => setActiveSheet("queue")}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.11] text-[10.5px] font-medium text-white/75 transition-colors tabular-nums"
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] text-[10.5px] font-medium text-white/75 transition-colors tabular-nums"
             >
               <span>P{safePhaseIdx + 1}/4 · {phase.name}</span>
             </button>
@@ -955,7 +955,7 @@ export function PlayerScreen({
         </div>
 
         {/* Interactive DualArcCurve */}
-        <div className="mt-3 rounded-2xl bg-black/22 border border-white/[0.07] px-2.5 pt-2 pb-1">
+        <div className="mt-2 rounded-2xl bg-black/22 border border-white/[0.07] px-2.5 pt-1.5 pb-0.5">
           <DualArcCurve
             t={overallArcT}
             arcPath={session.arcPath}
@@ -971,29 +971,29 @@ export function PlayerScreen({
         {isRecalibrated && activeRecalibration && (
           <div
             role="status"
-            className="mt-2.5 rounded-xl bg-[#1ED760]/12 border border-[#1ED760]/28 px-3 py-2 flex items-center justify-between gap-2 animate-fade-up"
+            className="mt-2 rounded-xl bg-[#1ED760]/12 border border-[#1ED760]/28 px-2.5 py-1.5 flex items-center justify-between gap-2 animate-fade-up"
           >
             <div className="flex items-start gap-2 min-w-0">
               <span className="w-2 h-2 rounded-full bg-[#1ED760] shrink-0 mt-1 animate-pulse" />
-              <p className="text-[11.5px] leading-snug text-white/90">
+              <p className="text-[11px] leading-snug text-white/90">
                 {activeRecalibration.narration}
               </p>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveSheet("sensing")}
-                className="px-2 py-1 rounded-full bg-white/[0.1] hover:bg-white/[0.18] text-[10.5px] font-semibold text-white transition-colors"
+                className="px-2 py-0.5 rounded-full bg-white/[0.1] hover:bg-white/[0.18] text-[10px] font-semibold text-white transition-colors"
               >
                 Why?
               </button>
               <button
                 type="button"
                 onClick={handleUndo}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/25 hover:bg-black/40 text-[10.5px] font-semibold text-white/80 transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/25 hover:bg-black/40 text-[10px] font-semibold text-white/80 transition-colors"
                 aria-label="Undo recalibration"
               >
-                <UndoIcon width={11} height={11} />
+                <UndoIcon width={10} height={10} />
                 <span>Undo</span>
               </button>
             </div>
@@ -1001,16 +1001,16 @@ export function PlayerScreen({
         )}
 
         {/* Subtle 1-sentence AI narration + Quick Vibe Nudge chips */}
-        <div className="mt-2.5 rounded-2xl bg-white/[0.045] border border-white/[0.08] p-3">
-          <div className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.12em] text-white/50 uppercase mb-1">
+        <div className="mt-2 rounded-2xl bg-white/[0.045] border border-white/[0.08] p-2.5">
+          <div className="flex items-center gap-1.5 text-[9.5px] font-semibold tracking-[0.12em] text-white/50 uppercase mb-0.5">
             <SparkIcon width={10} height={10} className="text-[#1ED760]" />
             <span>{phase.name} · {phase.goal}</span>
           </div>
-          <p className="text-[12px] leading-[1.45] text-white/82">
+          <p className="text-[11.5px] leading-[1.4] text-white/84">
             {effectiveTrack.orchestrationCopy}
           </p>
 
-          <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+          <div className="mt-2 flex items-center gap-1.5 flex-wrap">
             {VIBE_NUDGES.map(nudge => {
               const active = isRecalibrated && lastNudge === nudge.id;
               return (
@@ -1018,7 +1018,7 @@ export function PlayerScreen({
                   key={nudge.id}
                   type="button"
                   onClick={() => handleNudge(nudge.id)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all ${
+                  className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-medium border transition-all ${
                     active
                       ? "bg-[#1ED760]/18 border-[#1ED760]/40 text-[#6ee7b7]"
                       : "bg-white/[0.06] border-white/[0.09] text-white/75 hover:bg-white/[0.12] hover:text-white"
@@ -1490,20 +1490,20 @@ export function SummaryScreen({
       </div>
 
       {/* Scrollable Summary Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-6">
-        <div className="flex flex-col items-center text-center pt-1 pb-2">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-12">
+        <div className="flex flex-col items-center text-center pt-0.5 pb-1">
           <PhaseOrb
             colors={orbColors}
-            size={116}
+            size={96}
             intensity={0.95}
             glowMultiplier={1.0}
             breathing
             calm
           />
-          <h1 className="mt-1 text-[21px] font-bold tracking-[-0.025em] text-white leading-tight">
+          <h1 className="mt-0.5 text-[20px] font-bold tracking-[-0.025em] text-white leading-tight">
             {session.sessionName}
           </h1>
-          <div className="mt-1.5 flex items-center justify-center flex-wrap gap-2 text-[11.5px] text-white/60">
+          <div className="mt-1 flex items-center justify-center flex-wrap gap-2 text-[11px] text-white/60">
             <span className="tabular-nums">
               {summary.durationMin}m completed · {completedPhases} phases
             </span>
@@ -1516,16 +1516,16 @@ export function SummaryScreen({
         </div>
 
         {/* 3 Dynamic KPI tiles */}
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-2.5 grid grid-cols-3 gap-2">
           {summary.metrics.map(metric => (
             <div
               key={metric.l}
-              className="rounded-2xl bg-white/[0.05] border border-white/[0.09] px-2.5 py-3 text-center flex flex-col justify-between"
+              className="rounded-2xl bg-white/[0.05] border border-white/[0.09] px-2 py-2.5 text-center flex flex-col justify-between"
             >
               <span className="text-[9px] font-bold tracking-[0.11em] text-white/48 uppercase truncate">
                 {metric.l}
               </span>
-              <span className="mt-1 text-[21px] font-bold text-white tabular-nums tracking-[-0.02em]">
+              <span className="mt-0.5 text-[20px] font-bold text-white tabular-nums tracking-[-0.02em]">
                 {metric.v}
               </span>
               <span className="mt-0.5 text-[9.5px] text-white/50 leading-tight">
@@ -1536,7 +1536,7 @@ export function SummaryScreen({
         </div>
 
         {/* Completed DualArcCurve */}
-        <div className="mt-3 rounded-2xl bg-black/22 border border-white/[0.08] px-2.5 pt-2.5 pb-1.5">
+        <div className="mt-2.5 rounded-2xl bg-black/22 border border-white/[0.08] px-2.5 pt-2 pb-1">
           <DualArcCurve
             t={1}
             arcPath={session.arcPath}
@@ -1548,18 +1548,18 @@ export function SummaryScreen({
         </div>
 
         {/* Grounded Reflection */}
-        <div className="mt-3 rounded-2xl bg-white/[0.05] border border-white/[0.09] p-3.5">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/48 mb-1">
+        <div className="mt-2.5 rounded-2xl bg-white/[0.05] border border-white/[0.09] p-3">
+          <div className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/48 mb-0.5">
             Session reflection
           </div>
-          <p className="text-[13px] leading-[1.48] text-white/88">
+          <p className="text-[12.5px] leading-[1.42] text-white/88">
             {reflectionText}
           </p>
         </div>
 
         {/* Adaptive Check-in */}
-        <div className="mt-3 rounded-2xl bg-white/[0.045] border border-white/[0.08] p-3.5">
-          <div className="text-[12.5px] font-semibold text-white mb-2">
+        <div className="mt-2.5 rounded-2xl bg-white/[0.045] border border-white/[0.08] p-3">
+          <div className="text-[12px] font-semibold text-white mb-1.5">
             How do you feel now?
           </div>
           <div className="grid grid-cols-2 gap-1.5">
@@ -1571,7 +1571,7 @@ export function SummaryScreen({
                   key={mood}
                   type="button"
                   onClick={() => setSelectedMood(mood)}
-                  className={`py-2 px-3 rounded-xl text-[12px] font-semibold border transition-all ${
+                  className={`py-1.5 px-3 rounded-xl text-[11.5px] font-semibold border transition-all ${
                     active
                       ? isTense
                         ? "bg-sky-300/18 border-sky-300/45 text-sky-100"
@@ -1586,14 +1586,14 @@ export function SummaryScreen({
           </div>
 
           {selectedMood === "Still tense" && (
-            <div className="mt-3 rounded-xl bg-[#10242e]/85 border border-sky-300/25 p-3 space-y-2 animate-fade-up">
-              <p className="text-[11.5px] leading-snug text-white/78">
+            <div className="mt-2.5 rounded-xl bg-[#10242e]/85 border border-sky-300/25 p-2.5 space-y-2 animate-fade-up">
+              <p className="text-[11px] leading-snug text-white/78">
                 No rush to feel shifted. Want ten quiet, zero-lyric minutes to keep settling?
               </p>
               <button
                 type="button"
                 onClick={onExtendCooldown}
-                className="w-full py-2.5 rounded-full bg-[#6bb8c9]/22 hover:bg-[#6bb8c9]/32 border border-[#6bb8c9]/45 text-[#d9f3f8] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full py-2 rounded-full bg-[#6bb8c9]/22 hover:bg-[#6bb8c9]/32 border border-[#6bb8c9]/45 text-[#d9f3f8] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
               >
                 <WindIcon width={14} height={14} />
                 <span>Extend with 10m gentle cooldown</span>
@@ -1603,12 +1603,12 @@ export function SummaryScreen({
         </div>
 
         {/* Actions */}
-        <div className="mt-4 space-y-2">
+        <div className="mt-3 space-y-2">
           {isSaved ? (
             <button
               type="button"
               onClick={onViewLibrary}
-              className="w-full py-3.5 rounded-full bg-[#1ED760]/16 hover:bg-[#1ED760]/24 border border-[#1ED760]/45 text-[#6ee7b7] text-[14px] font-bold tracking-[-0.01em] transition-all inline-flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-full bg-[#1ED760]/16 hover:bg-[#1ED760]/24 border border-[#1ED760]/45 text-[#6ee7b7] text-[13.5px] font-bold tracking-[-0.01em] transition-all inline-flex items-center justify-center gap-2"
             >
               <CheckIcon width={15} height={15} />
               <span>Saved to Library · View →</span>
@@ -1617,7 +1617,7 @@ export function SummaryScreen({
             <button
               type="button"
               onClick={handleSave}
-              className="w-full py-3.5 rounded-full bg-[#1ED760] hover:bg-[#2be06c] active:scale-[0.99] text-[#090909] text-[14px] font-bold tracking-[-0.01em] transition-all shadow-[0_8px_22px_rgba(30,215,96,0.24)]"
+              className="w-full py-3 rounded-full bg-[#1ED760] hover:bg-[#2be06c] active:scale-[0.99] text-[#090909] text-[13.5px] font-bold tracking-[-0.01em] transition-all shadow-[0_8px_22px_rgba(30,215,96,0.24)]"
             >
               Save session
             </button>
@@ -1627,14 +1627,14 @@ export function SummaryScreen({
             <button
               type="button"
               onClick={onReplay}
-              className="py-2.5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-[12.5px] font-semibold text-white transition-colors"
+              className="py-2 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-[12px] font-semibold text-white transition-colors"
             >
               Replay
             </button>
             <button
               type="button"
               onClick={onGenerateSimilar}
-              className="py-2.5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-[12.5px] font-semibold text-white transition-colors"
+              className="py-2 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-[12px] font-semibold text-white transition-colors"
             >
               Generate similar
             </button>

@@ -217,18 +217,17 @@ export function PhaseOrb({
         }}
       />
 
-      {/* Subtle calm inner pulse dot */}
+      {/* Soft inner atmospheric bloom for calm states (no hard center dot) */}
       {calm && (
         <div
-          className={`rounded-full pointer-events-none transition-all duration-1000 ${
+          className={`absolute rounded-full pointer-events-none blur-xl transition-all duration-1000 ${
             breathing ? "animate-aura-pulse" : ""
           }`}
           style={{
-            width: Math.max(8, Math.round(size * 0.085)),
-            height: Math.max(8, Math.round(size * 0.085)),
-            background: "rgba(255,255,255,0.72)",
-            boxShadow: `0 0 18px ${colors.glow}`,
-            animationDuration: "6s",
+            inset: Math.round(size * 0.28),
+            background: `radial-gradient(circle, color-mix(in srgb, ${colors.glow} 55%, white 18%) 0%, transparent 72%)`,
+            opacity: 0.42,
+            animationDuration: "6.4s",
           }}
         />
       )}

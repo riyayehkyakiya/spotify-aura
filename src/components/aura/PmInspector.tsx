@@ -301,7 +301,7 @@ export function PmInspector({
   return (
     <aside
       aria-label="AI-PM Inspector"
-      className="hidden lg:flex flex-col w-[372px] xl:w-[412px] h-[min(844px,calc(100dvh-40px))] rounded-2xl bg-[#181818] border border-white/[0.08] overflow-hidden shrink-0 shadow-[0_24px_80px_rgba(0,0,0,0.65)]"
+      className="hidden lg:flex flex-col w-[372px] xl:w-[412px] h-[min(872px,calc(100dvh-32px))] rounded-2xl bg-[#181818] border border-white/[0.08] overflow-hidden shrink-0 shadow-[0_24px_80px_rgba(0,0,0,0.65)]"
     >
       {/* Header */}
       <div className="px-4 pt-3.5 pb-3 border-b border-white/[0.07] bg-[#141414]">

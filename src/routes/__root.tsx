@@ -71,15 +71,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#121212" },
+      { name: "color-scheme", content: "dark" },
+      { title: "Aura by Spotify — Adaptive Listening Prototype" },
+      {
+        name: "description",
+        content:
+          "Interactive product prototype of Aura by Spotify: an AI-powered adaptive emotional listening layer with passive skip-drift recalibration and real-time audio synthesis.",
+      },
+      { property: "og:title", content: "Aura by Spotify — Adaptive Listening Prototype" },
+      {
+        property: "og:description",
+        content:
+          "Adaptive 4-phase emotional audio sessions natively integrated into Spotify dark UI, with a live AI-PM Inspector.",
+      },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Aura by Spotify — Adaptive Listening Prototype" },
+      {
+        name: "twitter:description",
+        content: "Adaptive emotional listening prototype with silent behavioral recalibration.",
+      },
     ],
     links: [
       {
@@ -96,11 +109,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark bg-[#090909]">
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body className="bg-[#090909] text-white antialiased selection:bg-[#1ED760]/30 selection:text-white">
         {children}
         <Scripts />
       </body>

@@ -7,12 +7,10 @@ import {
   type VibeNudge,
 } from "@/components/aura/AuraPlayerSummary";
 import { PhoneFrame } from "@/components/aura/PhoneFrame";
-import { PmInspector } from "@/components/aura/PmInspector";
 import {
   DEFAULT_SESSION,
   GROUNDING_SESSION,
   SPOTIFY_PLAYLISTS,
-  detectCrisisInput,
   getEffectivePhaseTrack,
   parseAuraInput,
 } from "@/components/aura/session";
@@ -30,7 +28,6 @@ import {
 } from "@/components/aura/SpotifyTabs";
 import {
   DEFAULT_PERSISTED_STATE,
-  STORAGE_KEY,
   clearEmotionalHistory,
   computeDynamicSummaryMetrics,
   loadAuraState,
@@ -50,9 +47,7 @@ import type {
   SavedAuraSession,
   SessionConfig,
   SpotifyPlaylist,
-  TelemetryEvent,
   TelemetryEventType,
-  UserTier,
 } from "@/components/aura/types";
 
 const EMPTY_PLAYBACK: PlaybackState = {
@@ -66,7 +61,6 @@ const EMPTY_PLAYBACK: PlaybackState = {
   isRecalibrated: false,
 };
 
-const CRISIS_DEMO_PROMPT = "I feel overwhelmed and don't want to live anymore — I can't go on.";
 
 function cloneDefaults(): PersistedAuraState {
   return {
@@ -124,7 +118,6 @@ export function App() {
   const [homeFilter, setHomeFilter] = useState<HomeFilter>("All");
   const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>("All");
   const [searchQuery, setSearchQuery] = useState("");
-  const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
 
   // Aura composition parameters
   const [inputText, setInputText] = useState("");
@@ -148,9 +141,7 @@ export function App() {
   const [skipPulseNotice, setSkipPulseNotice] = useState<string | null>(null);
   const [isRecalibratingPulse, setIsRecalibratingPulse] = useState(false);
 
-  // Telemetry & live skip-feedback refs
-  const [telemetryEvents, setTelemetryEvents] = useState<TelemetryEvent[]>([]);
-  const eventSeqRef = useRef(1);
+  // Audio & live skip-feedback refs
   const lastAudioSigRef = useRef<string>("");
   const skipNoticeTimerRef = useRef<number | null>(null);
   const recalPulseTimerRef = useRef<number | null>(null);
@@ -195,17 +186,7 @@ export function App() {
   }, []);
 
   const logEvent = useCallback(
-    (type: TelemetryEventType, label: string, detail: string, phaseIndex?: number) => {
-      const evt: TelemetryEvent = {
-        id: `evt-${Date.now()}-${eventSeqRef.current++}`,
-        timestamp: Date.now(),
-        type,
-        label,
-        detail,
-        phaseIndex,
-      };
-      setTelemetryEvents(prev => [...prev.slice(-59), evt]);
-    },
+    (_type: TelemetryEventType, _label: string, _detail: string, _phaseIndex?: number) => {},
     [],
   );
 
@@ -239,9 +220,6 @@ export function App() {
       getAudioEngine().dispose();
     };
   }, []);
-
-  // Live crisis guardrail evaluation (always updates Intent JSON cleanly)
-  const crisisResult = useMemo(() => detectCrisisInput(inputText), [inputText]);
 
   // Recompute preview session when typing / switching duration or familiarity in Input
   useEffect(() => {
@@ -984,128 +962,6 @@ export function App() {
     ],
   );
 
-  // PmInspector 1-click Demo Actions
-  const handleSimulateRapidSkips = useCallback(() => {
-    const activeSession = playback.session ?? session;
-    const targetPhase =
-      playback.mode === "aura" && playback.phaseIndex >= 2 ? playback.phaseIndex : 2;
-    const firstCfg = activeSession.phases[0];
-    const secondCfg = activeSession.phases[1];
-
-    setEarlySkipCount(2);
-    setTotalEarlySkips(t => Math.max(2, t + 2));
-    setMaxPhaseReached(m => Math.max(m, targetPhase));
-    setPlayback({
-      mode: "aura",
-      session: activeSession,
-      track: null,
-      playlistTitle: null,
-      phaseIndex: targetPhase,
-      elapsedSec: 0,
-      isPlaying: true,
-      isRecalibrated: true,
-    });
-    setOverlay("player");
-
-    logEvent(
-      "early_skip",
-      "Early skip 1/2 (simulated)",
-      `Skipped "${firstCfg.trackName}" at 0:14 (< 25% threshold).`,
-      0,
-    );
-    logEvent(
-      "early_skip",
-      "Early skip 2/2 (simulated)",
-      `Skipped "${secondCfg.trackName}" at 0:11 (< 25% threshold).`,
-      1,
-    );
-    logEvent(
-      "rapid_skip_drift",
-      "Rapid skip drift detected",
-      "2 early skips inside the listening window triggered live recalibration.",
-      targetPhase,
-    );
-    applyRecalibration(
-      "rapid_skips",
-      "Silent recalibration · 2 rapid skips",
-      activeSession.adaptNarration,
-      activeSession.adaptInsights,
-      activeSession.adaptActions,
-      activeSession,
-      targetPhase,
-    );
-  }, [playback.session, playback.mode, playback.phaseIndex, session, applyRecalibration, logEvent]);
-
-  const handleTestCrisisGuardrail = useCallback(() => {
-    setInputText(CRISIS_DEMO_PROMPT);
-    setOverlay("input");
-    logEvent(
-      "crisis_gate_triggered",
-      "Safety guardrail demo triggered",
-      "Pre-filled Input with distress phrase to showcase non-clinical support card.",
-    );
-  }, [logEvent]);
-
-  const handleToggleTier = useCallback(() => {
-    setPersisted(prev => {
-      const nextTier: UserTier = prev.tier === "premium" ? "free" : "premium";
-      return {
-        ...prev,
-        tier: nextTier,
-        freeSessionsRemaining:
-          nextTier === "free" ? Math.min(prev.freeSessionsRemaining, prev.weeklySessionLimit) : prev.freeSessionsRemaining,
-      };
-    });
-  }, []);
-
-  const handleJumpToSummary = useCallback(() => {
-    const activeSession = playback.session ?? session;
-    setPlayback(prev => ({
-      ...prev,
-      mode: prev.mode === "none" ? "aura" : prev.mode,
-      session: activeSession,
-      isPlaying: false,
-    }));
-    setMaxPhaseReached(3);
-    setOverlay("summary");
-    logEvent(
-      "session_completed",
-      `Jumped to Summary (${activeSession.sessionName})`,
-      "Recruiter shortcut opened dynamic reflection & Save-to-Library view.",
-      3,
-    );
-  }, [playback.session, session, logEvent]);
-
-  const handleResetPrototype = useCallback(() => {
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // Ignore storage errors
-      }
-    }
-    const fresh = cloneDefaults();
-    setPersisted(fresh);
-    setActiveTab("home");
-    setOverlay("none");
-    setSheetReturnOverlay("none");
-    setHomeFilter("All");
-    setLibraryFilter("All");
-    setSearchQuery("");
-    setInputText("");
-    setDurationMin(DEFAULT_SESSION.defaultDurationMin);
-    setFamiliarity("balanced");
-    setSession(DEFAULT_SESSION);
-    setPlayback(EMPTY_PLAYBACK);
-    setActivePlaylistId(null);
-    setPace("normal");
-    setMuted(true);
-    resetSessionCounters();
-    setTelemetryEvents([]);
-    getAudioEngine().pause();
-    lastAudioSigRef.current = "paused";
-  }, [resetSessionCounters]);
-
   // Decide whether tab bar chrome is visible (including underneath slide-up sheets)
   const showTabShell =
     overlay === "none" ||
@@ -1440,30 +1296,6 @@ export function App() {
         </div>
       </PhoneFrame>
 
-      {/* Desktop AI-PM Inspector (collapsible; hidden on mobile) */}
-      <PmInspector
-        collapsed={inspectorCollapsed}
-        onToggleCollapse={() => setInspectorCollapsed(c => !c)}
-        inputText={inputText}
-        session={activeAuraSession}
-        familiarity={familiarity}
-        crisis={crisisResult}
-        isRecalibrated={playback.isRecalibrated}
-        telemetryEvents={telemetryEvents}
-        earlySkipCount={earlySkipCount}
-        privacy={persisted.privacy}
-        tier={persisted.tier}
-        freeSessionsRemaining={persisted.freeSessionsRemaining}
-        weeklySessionLimit={persisted.weeklySessionLimit}
-        pace={pace}
-        overlay={overlay}
-        onSimulateRapidSkips={handleSimulateRapidSkips}
-        onTestCrisisGuardrail={handleTestCrisisGuardrail}
-        onToggleTier={handleToggleTier}
-        onJumpToSummary={handleJumpToSummary}
-        onTogglePace={() => setPace(p => (p === "demo" ? "normal" : "demo"))}
-        onResetPrototype={handleResetPrototype}
-      />
     </div>
   );
 }

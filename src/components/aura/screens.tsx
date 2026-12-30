@@ -2,7 +2,7 @@
  * Minimal re-export barrel for Aura by Spotify v2 screens and chrome.
  * Legacy monolithic implementation (with external placeholder photography) was replaced
  * by modular components across SpotifyTabs, AuraInputCompose, AuraPlayerSummary,
- * SpotifyArt, AuraOrb, PhoneFrame, and PmInspector.
+ * SpotifyArt, AuraOrb, and PhoneFrame.
  */
 
 export {
@@ -53,4 +53,3 @@ export {
 
 export { CoverArt, LikedSongsArt, AuraSessionThumb, MiniArcPreview } from "./SpotifyArt";
 export { PhoneFrame, type PhoneFrameProps } from "./PhoneFrame";
-export { PmInspector, type PmInspectorProps } from "./PmInspector";
